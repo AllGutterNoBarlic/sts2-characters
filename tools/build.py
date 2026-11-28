@@ -136,13 +136,14 @@ def resolve(cfg, c, up, unresolved):
         if k not in vals: unresolved.add((c['cls'], k)); return 0
         return vals[k]
     s = c['desc']
-    s = re.sub(r'\{(\w+):cond:>0\?([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) > 0 else m.group(3), s)
-    s = re.sub(r'\{(\w+):cond:([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) else m.group(3), s)
     s = re.sub(r'\{(\w+):plural:([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) == 1 else m.group(3), s)
     s = re.sub(r'\{(\w+):energyIcons\(\)\}', lambda m: '\x01' * var(m.group(1)), s)
     s = re.sub(r'\{(\w+):diff\(\)\}', lambda m: (f'\x02{var(m.group(1))}\x03' if up and m.group(1) in c['up']['vars']
                                                  else f'\x04{var(m.group(1))}\x05'), s)
     s = re.sub(r'\{(\w+)\}', lambda m: str(var(m.group(1))), s)
+    # conditions last: their text holds numbers of its own
+    s = re.sub(r'\{(\w+):cond:>0\?([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) > 0 else m.group(3), s)
+    s = re.sub(r'\{(\w+):cond:([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) else m.group(3), s)
     kws = [k for k in c['kws'] if not (up and k in c['up']['rem'])] + (c['up']['add'] if up else [])
     html = bb(s).replace('\x01', '<i class="en"></i>').replace('\x02', '<b class="upv">').replace('\x03', '</b>') \
                 .replace('\x04', '<b class="v">').replace('\x05', '</b>')
