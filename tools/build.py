@@ -1,9 +1,10 @@
-"""Builds a character's card page for the site from the mod itself: card classes (cost, type, rarity, numbers,
+"""Builds the card lists for the site from the mods themselves: card classes (cost, type, rarity, numbers,
 upgrades), the English card text, and the card art.
 
-    python tools/build.py matchmeat        # writes matchmeat/index.html, cards.json and art/*.webp
+    python tools/build.py                  # every character
+    python tools/build.py matchmeat        # just one: data/matchmeat/ (cards.json, art, cover) + characters.json
 
-To add a character, add an entry to CHARACTERS (and a row on the front page, index.html).
+The site is one page (index.html) with a tab per character. To add a character, add an entry to CHARACTERS.
 """
 import json, re, os, sys, glob, shutil
 from collections import Counter
@@ -13,25 +14,45 @@ SITE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CHARACTERS = {
     "matchmeat": dict(
-        name="Matchmeat",
+        name="Matchmeat", accent="#ffb347",
         root="C:/_dev/Matchmeat", mod="Matchmeat", prefix="MATCHMEAT-",
         code=["MatchmeatCode/Cards/*.cs", "MatchmeatCode/Fire/Meat.cs"],
-        # base classes: how to read (cost, type, rarity, starting vars) from the constructor arguments
-        bases={
-            "MatchmeatCard": "card", "RawMeat": "card",
-            "CookedMeat": "cooked",                       # (cost, type, target): made on the grill
-            "FirePowerCard": "power",                     # (cost, rarity, amount=1)
-        },
-        exhaust_bases=["RawMeat"], raw_bases=["RawMeat"], made_bases=["CookedMeat"], made_classes=["Charcoal"],
+        # base classes: how to read (cost, type, rarity, starting numbers) from the constructor arguments
+        bases={"MatchmeatCard": "card", "RawMeat": "card",
+               "CookedMeat": "cooked",                    # (cost, type, target): made on the grill
+               "FirePowerCard": "power"},                 # (cost, rarity, amount=1)
+        exhaust_bases=["RawMeat"], special_bases=["RawMeat", "CookedMeat"], special_classes=["Charcoal"],
+        raw_bases=["RawMeat"],
         perfect_when_upgraded=True,                       # cooked meat's + version is its Perfect version
         lede='A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b>, put meat on the <b>Grill</b>, '
              'and pick your moment to <b>Light It Up</b>: every enemy burns, and the meat comes off cooked. '
              "Time it right and it's <b>Perfect</b>.",
-        hero="light_it_up",
-        made_section=("Off the grill", "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."),
-        footer="Card text and numbers are taken straight from the mod. Turn on <b>Upgraded</b> to see each card's + version; for cooked meat, that's the Perfect version.",
-        version="Friends preview, v0.9",
-        chip="Meat",                                      # the extra filter: raw meat + what's made in fights
+        made=["Off the grill", "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."],
+        chip="Meat", upgraded_note="For cooked meat, the upgraded version is the Perfect one.",
+        version="Friends preview, v0.9", cover="C:/_dev/Matchmeat/workshop/image.png",
+    ),
+    "gardener": dict(
+        name="The Gardener", accent="#a7d46f",
+        root="C:/_dev/MrAshgrove", mod="Ashgrove", prefix="ASHGROVE-",
+        code=["AshgroveCode/Cards/*.cs", "AshgroveCode/Garden/Garden.cs"],
+        bases={"AshgroveCard": "card", "SeedCard": "seed"},   # seed: (plant cost, harvest cost, type, rarity, target)
+        special_bases=["SeedCard"],
+        lede='A kind old gentleman who tends a lovely <b>garden</b>. His plants are not kind. '
+             'Play a seed to plant it in one of his pots. It grows every turn, and once it\'s ripe you '
+             '<b>harvest</b> it for the effect shown in grey.',
+        made=["Grown in the garden", ""],
+        chip="Seeds", upgraded_note="",
+        version="v1.0", cover="C:/_dev/MrAshgrove/workshop/image.png",
+    ),
+    "wormman": dict(
+        name="Wormman", accent="#f08aa6",
+        root="C:/_dev/SlayTheWorm", mod="Wormman", prefix="WORMMAN-",
+        code=["WormmanCode/Cards/*.cs"],
+        bases={"WormmanCard": "card"},
+        lede="A worm who broke out of the Spire's prison with a homemade <b>shiv</b>. He stretches, snaps back and digs.",
+        made=["Made during fights", ""],
+        chip="", upgraded_note="",
+        version="v1.0", cover="C:/_dev/SlayTheWorm/workshop/image.png",
     ),
 }
 
@@ -59,13 +80,17 @@ def read_cards(cfg):
         a = [x.strip() for x in args.split(',')]
         if kind == 'power':
             cost, ctype, rarity, vars_ = int(a[0]), 'Power', a[1].split('.')[-1], {'Amount': int(a[2]) if len(a) > 2 else 1}
+        elif kind == 'seed':
+            cost, ctype, rarity, vars_ = int(a[0]), a[2].split('.')[-1], a[3].split('.')[-1], {}
         elif kind == 'cooked':
             cost, ctype, rarity, vars_ = int(a[0]), a[1].split('.')[-1], 'Token', {}
         else:
             cost, ctype, rarity, vars_ = int(a[0]), a[1].split('.')[-1], a[2].split('.')[-1], {}
-        for v in re.finditer(r'new (?:[\w.]+\.)?(\w+)Var(?:<(\w+)>)?\(\s*(?:"(\w+)"\s*,\s*)?(\d+)', body):
+        consts = {k: int(n) for k, n in re.findall(r'const int (\w+) = (-?\d+);', body)}
+        num = lambda t: int(t) if re.fullmatch(r'-?\d+', t) else consts.get(t)
+        for v in re.finditer(r'new (?:[\w.]+\.)?(\w+)Var(?:<(\w+)>)?\(\s*(?:"(\w+)"\s*,\s*)?(-?\w+)', body):
             k, gen, nm, n = v.groups()
-            vars_[nm or gen or VARNAME.get(k + 'Var', k)] = int(n)
+            if num(n) is not None: vars_[nm or gen or VARNAME.get(k + 'Var', k)] = num(n)
         kws = ['Exhaust'] if base in cfg.get('exhaust_bases', []) else []
         km = re.search(r'CanonicalKeywords\s*=>\s*\[([^\]]*)\]', body)
         if km: kws += re.findall(r'CardKeyword\.(\w+)', km.group(1))
@@ -73,9 +98,9 @@ def read_cards(cfg):
         um = re.search(r'OnUpgrade\(\)\s*(?:=>([^;]*;)|\{(.*?)\n?\s*\})', body, re.S)
         if um:
             ub = um.group(1) or um.group(2)
-            for v in re.finditer(r'DynamicVars(?:\.(\w+)|\[(?:"(\w+)"|nameof\((\w+)\))\])\.UpgradeValueBy\((-?\d+)\)', ub):
+            for v in re.finditer(r'DynamicVars(?:\.(\w+)|\[(?:"(\w+)"|nameof\((\w+)\))\])\.UpgradeValueBy\((-?\w+)\)', ub):
                 k = v.group(1) or v.group(2) or v.group(3)
-                up['vars']['StrengthPower' if k == 'Strength' else k] = int(v.group(4))
+                up['vars'][{'Strength': 'StrengthPower', 'Weak': 'WeakPower', 'Vulnerable': 'VulnerablePower'}.get(k, k)] = num(v.group(4)) or 0
             c = re.search(r'EnergyCost\.UpgradeBy\((-?\d+)\)', ub)
             if c: up['cost'] = int(c.group(1))
             up['add'] = re.findall(r'AddKeyword\(CardKeyword\.(\w+)\)', ub)
@@ -84,10 +109,10 @@ def read_cards(cfg):
         if cid + '.title' not in loc:
             missing.append(cid); continue
         cards.append(dict(cls=name, title=loc[cid + '.title'], desc=loc[cid + '.description'], cost=cost, type=ctype,
-                          rarity=rarity, raw=base in cfg.get('raw_bases', []),
-                          made=base in cfg.get('made_bases', []) or name in cfg.get('made_classes', []),
+                          rarity=rarity, raw=base in cfg.get('raw_bases', []), made=rarity == 'Token',
+                          special=base in cfg.get('special_bases', []) or name in cfg.get('special_classes', []),
                           vars=vars_, kws=kws, up=up, art=snake(name).lower()))
-    if missing: print('no text for', missing)
+    if missing: print('  no text for', missing)
     return cards
 
 
@@ -105,12 +130,14 @@ def resolve(cfg, c, up, unresolved):
     if up:
         for k, d in c['up']['vars'].items(): vals[k] = vals.get(k, 0) + d
     vals['Perfect'] = 1 if (up and c['made'] and cfg.get('perfect_when_upgraded')) else 0
+    vals.setdefault('Ripe', 0)
 
     def var(k):
         if k not in vals: unresolved.add((c['cls'], k)); return 0
         return vals[k]
     s = c['desc']
     s = re.sub(r'\{(\w+):cond:>0\?([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) > 0 else m.group(3), s)
+    s = re.sub(r'\{(\w+):cond:([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) else m.group(3), s)
     s = re.sub(r'\{(\w+):plural:([^|{}]*)\|([^{}]*)\}', lambda m: m.group(2) if var(m.group(1)) == 1 else m.group(3), s)
     s = re.sub(r'\{(\w+):energyIcons\(\)\}', lambda m: '\x01' * var(m.group(1)), s)
     s = re.sub(r'\{(\w+):diff\(\)\}', lambda m: (f'\x02{var(m.group(1))}\x03' if up and m.group(1) in c['up']['vars']
@@ -126,32 +153,37 @@ def resolve(cfg, c, up, unresolved):
 
 def build(key):
     cfg = CHARACTERS[key]
-    out_dir = os.path.join(SITE, key)
-    shutil.rmtree(os.path.join(out_dir, 'art'), ignore_errors=True)
+    out_dir = os.path.join(SITE, 'data', key)
+    shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(os.path.join(out_dir, 'art'))
     cards, unresolved, out = read_cards(cfg), set(), []
     for c in cards:
         upgradable = any(c['up'][k] for k in ('vars', 'cost', 'add', 'rem'))
-        out.append(dict(name=c['title'], type=c['type'], rarity=c['rarity'], raw=c['raw'], made=c['made'],
-                        art=f"art/{c['art']}.webp", base=resolve(cfg, c, False, unresolved),
-                        up=resolve(cfg, c, True, unresolved) if upgradable else None, costUp=c['up']['cost'] != 0))
-        p = f"{cfg['root']}/{cfg['mod']}/images/card_portraits/big/{c['art']}.png"
-        if os.path.exists(p):
-            Image.open(p).convert('RGB').resize((500, 380), Image.LANCZOS).save(f"{out_dir}/art/{c['art']}.webp", quality=82)
+        art = f"{cfg['root']}/{cfg['mod']}/images/card_portraits/big/{c['art']}.png"
+        has_art = os.path.exists(art)
+        if has_art:
+            Image.open(art).convert('RGB').resize((500, 380), Image.LANCZOS).save(f"{out_dir}/art/{c['art']}.webp", quality=82)
         else:
-            print('no art for', c['cls'])
-    unresolved = {u for u in unresolved if u[1] != 'Perfect'}
-    if unresolved: print('numbers not found:', sorted(unresolved))
+            print('  no art for', c['cls'])
+        out.append(dict(name=c['title'], type=c['type'], rarity=c['rarity'], raw=c['raw'], made=c['made'],
+                        special=c['special'], art=f"data/{key}/art/{c['art']}.webp" if has_art else None,
+                        base=resolve(cfg, c, False, unresolved),
+                        up=resolve(cfg, c, True, unresolved) if upgradable else None, costUp=c['up']['cost'] != 0))
+    unresolved = {u for u in unresolved if u[1] not in ('Perfect', 'Ripe')}
+    if unresolved: print('  numbers not found:', sorted(unresolved))
     json.dump(out, open(f'{out_dir}/cards.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    Image.open(cfg['cover']).convert('RGB').resize((480, 480), Image.LANCZOS).save(f'{out_dir}/cover.webp', quality=82)
+    print(key, len(out), 'cards', dict(Counter(c['rarity'] for c in out)))
+    return dict(key=key, name=cfg['name'], accent=cfg['accent'], lede=cfg['lede'], made=cfg['made'], chip=cfg['chip'],
+                upgradedNote=cfg['upgraded_note'], version=cfg['version'], cover=f'data/{key}/cover.webp', count=len(out))
 
-    page = open(os.path.join(SITE, 'tools', 'character.html'), encoding='utf-8').read()
-    for k in ('name', 'lede', 'hero', 'footer', 'version', 'chip'):
-        page = page.replace('{{' + k + '}}', cfg[k])
-    page = page.replace('{{made_title}}', cfg['made_section'][0]).replace('{{made_sub}}', cfg['made_section'][1])
-    open(f'{out_dir}/index.html', 'w', encoding='utf-8').write(page)
-    print(key, len(out), 'cards', Counter(c['rarity'] for c in out))
+
+def build_site(keys):
+    path = os.path.join(SITE, 'characters.json')
+    old = {c['key']: c for c in json.load(open(path, encoding='utf-8'))} if os.path.exists(path) else {}
+    chars = [build(k) if k in keys else old[k] for k in CHARACTERS if k in keys or k in old]
+    json.dump(chars, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or CHARACTERS:
-        build(k)
+    build_site(sys.argv[1:] or list(CHARACTERS))

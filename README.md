@@ -1,11 +1,12 @@
 # Slay the Spire 2 Characters
 
-Card lists for my Slay the Spire 2 character mods, published with GitHub Pages.
+One page with the card list of every Slay the Spire 2 character mod I've made: https://allgutternobarlic.github.io/sts2-characters/
 
-Each character's page is built from the mod itself (card code, English text, card art):
+The card lists are built from the mods themselves (card code, English text, card art):
 
 ```
-python tools/build.py matchmeat
+python tools/build.py              # every character
+python tools/build.py matchmeat    # just one
 ```
 
-To add a character, add an entry to `CHARACTERS` in `tools/build.py`, run it, and add a tile to `index.html`.
+To add a character, add an entry to `CHARACTERS` in `tools/build.py` and run it. It gets its own tab on the page.

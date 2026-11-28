@@ -1,0 +1,47 @@
+[
+ {
+  "key": "matchmeat",
+  "name": "Matchmeat",
+  "accent": "#ffb347",
+  "lede": "A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b>, put meat on the <b>Grill</b>, and pick your moment to <b>Light It Up</b>: every enemy burns, and the meat comes off cooked. Time it right and it's <b>Perfect</b>.",
+  "made": [
+   "Off the grill",
+   "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."
+  ],
+  "chip": "Meat",
+  "upgradedNote": "For cooked meat, the upgraded version is the Perfect one.",
+  "version": "Friends preview, v0.9",
+  "cover": "data/matchmeat/cover.webp",
+  "count": 103
+ },
+ {
+  "key": "gardener",
+  "name": "The Gardener",
+  "accent": "#a7d46f",
+  "lede": "A kind old gentleman who tends a lovely <b>garden</b>. His plants are not kind. Play a seed to plant it in one of his pots. It grows every turn, and once it's ripe you <b>harvest</b> it for the effect shown in grey.",
+  "made": [
+   "Grown in the garden",
+   ""
+  ],
+  "chip": "Seeds",
+  "upgradedNote": "",
+  "version": "v1.0",
+  "cover": "data/gardener/cover.webp",
+  "count": 92
+ },
+ {
+  "key": "wormman",
+  "name": "Wormman",
+  "accent": "#f08aa6",
+  "lede": "A worm who broke out of the Spire's prison with a homemade <b>shiv</b>. He stretches, snaps back and digs.",
+  "made": [
+   "Made during fights",
+   ""
+  ],
+  "chip": "",
+  "upgradedNote": "",
+  "version": "v1.0",
+  "cover": "data/wormman/cover.webp",
+  "count": 97
+ }
+]
