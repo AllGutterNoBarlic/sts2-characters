@@ -54,6 +54,21 @@ CHARACTERS = {
         chip="", upgraded_note="",
         version="v1.0", cover="C:/_dev/SlayTheWorm/workshop/image.png",
     ),
+    "dwonk": dict(
+        name="Dwonk the Bonker", accent="#7fa7d4",
+        root="C:/_dev/Dwonk", mod="Dwonk", prefix="DWONK-",
+        code=["DwonkCode/Cards/*.cs"],
+        bases={"DwonkCard": "card", "WindPowerCard": "power", "ShellCard": "shell"},   # shell: () a free token
+        special_classes=["Bonk", "Clonk", "TheDwonk", "HomeWrecker", "BellRinger", "SeismicBonk", "SpinToWin",
+                         "Fore", "WhackAMole", "EvictionNotice"],
+        lede='A tiny hermit crab who lives in a hammer far too big for him. Cards pull the hammer back (<b>Wind Up</b>, '
+             'kept between turns); a <b>Dwonk</b> lets go for one enormous hit, multiplied by how far back it was. '
+             'Getting hit knocks it forward again. <i>No card art yet: he is still being designed.</i>',
+        made=["Picked up on the beach", "Shells come from Beachcombing and Tide Comes In: free, single use."],
+        chip="Dwonks", upgraded_note="",
+        version="In design, no art yet", cover="C:/_dev/Dwonk/workshop/image.png",
+        placeholder_cover=("#7fa7d4", "DWONK"),
+    ),
 }
 
 VARNAME = {'DamageVar': 'Damage', 'BlockVar': 'Block', 'CardsVar': 'Cards', 'EnergyVar': 'Energy', 'HealVar': 'Heal'}
@@ -69,7 +84,7 @@ def read_cards(cfg):
     for pat in cfg['code']:
         for f in sorted(glob.glob(f"{cfg['root']}/{pat}")):
             src += '\n' + open(f, encoding='utf-8').read()
-    heads = list(re.finditer(r'public sealed class (\w+)\(\)\s*:\s*(\w+)(?:<(\w+)>)?\(([^)]*)\)', src))
+    heads = list(re.finditer(r'public sealed class (\w+)\(\)\s*:\s*(\w+)(?:<([\w.]+)>)?(?:\(([^)]*)\))?', src))
     cards, missing = [], []
     for i, m in enumerate(heads):
         name, base, _generic, args = m.groups()
@@ -77,11 +92,13 @@ def read_cards(cfg):
         if not kind: continue
         body = src[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(src)]
         body = re.split(r'\npublic (?:abstract |static )?(?:sealed )?class ', body)[0]
-        a = [x.strip() for x in args.split(',')]
+        a = [x.strip() for x in (args or '').split(',')]
         if kind == 'power':
             cost, ctype, rarity, vars_ = int(a[0]), 'Power', a[1].split('.')[-1], {'Amount': int(a[2]) if len(a) > 2 else 1}
         elif kind == 'seed':
             cost, ctype, rarity, vars_ = int(a[0]), a[2].split('.')[-1], a[3].split('.')[-1], {}
+        elif kind == 'shell':
+            cost, ctype, rarity, vars_ = 0, 'Skill', 'Token', {}
         elif kind == 'cooked':
             cost, ctype, rarity, vars_ = int(a[0]), a[1].split('.')[-1], 'Token', {}
         else:
@@ -91,7 +108,7 @@ def read_cards(cfg):
         for v in re.finditer(r'new (?:[\w.]+\.)?(\w+)Var(?:<(\w+)>)?\(\s*(?:"(\w+)"\s*,\s*)?(-?\w+)', body):
             k, gen, nm, n = v.groups()
             if num(n) is not None: vars_[nm or gen or VARNAME.get(k + 'Var', k)] = num(n)
-        kws = ['Exhaust'] if base in cfg.get('exhaust_bases', []) else []
+        kws = ['Exhaust'] if base in cfg.get('exhaust_bases', []) or kind == 'shell' else []
         km = re.search(r'CanonicalKeywords\s*=>\s*\[([^\]]*)\]', body)
         if km: kws += re.findall(r'CardKeyword\.(\w+)', km.group(1))
         up = dict(vars={}, cost=0, add=[], rem=[])
@@ -111,7 +128,8 @@ def read_cards(cfg):
         cards.append(dict(cls=name, title=loc[cid + '.title'], desc=loc[cid + '.description'], cost=cost, type=ctype,
                           rarity=rarity, raw=base in cfg.get('raw_bases', []), made=rarity == 'Token',
                           special=base in cfg.get('special_bases', []) or name in cfg.get('special_classes', []),
-                          vars=vars_, kws=kws, up=up, art=snake(name).lower()))
+                          vars=vars_, kws=kws, up=up, art=snake(name).lower(),
+                          x=bool(re.search(r'HasEnergyCostX\s*=>\s*true', body))))
     if missing: print('  no text for', missing)
     return cards
 
@@ -149,7 +167,7 @@ def resolve(cfg, c, up, unresolved):
                 .replace('\x04', '<b class="v">').replace('\x05', '</b>')
     lines = [f'<b class="kw">{k}.</b>' for k in kws if k in ('Innate', 'Retain', 'Ethereal')] + [html] + \
             [f'<b class="kw">{k}.</b>' for k in kws if k == 'Exhaust']
-    return dict(text='<br>'.join(lines), cost=max(c['cost'] + (c['up']['cost'] if up else 0), 0))
+    return dict(text='<br>'.join(lines), cost='X' if c.get('x') else max(c['cost'] + (c['up']['cost'] if up else 0), 0))
 
 
 def build(key):
@@ -173,7 +191,18 @@ def build(key):
     unresolved = {u for u in unresolved if u[1] not in ('Perfect', 'Ripe')}
     if unresolved: print('  numbers not found:', sorted(unresolved))
     json.dump(out, open(f'{out_dir}/cards.json', 'w', encoding='utf-8'), ensure_ascii=False)
-    Image.open(cfg['cover']).convert('RGB').resize((480, 480), Image.LANCZOS).save(f'{out_dir}/cover.webp', quality=82)
+    if os.path.exists(cfg['cover']):
+        Image.open(cfg['cover']).convert('RGB').resize((480, 480), Image.LANCZOS).save(f'{out_dir}/cover.webp', quality=82)
+    else:      # (no art yet: a plain disc with the name on it)
+        from PIL import ImageDraw, ImageFont
+        colour, word = cfg['placeholder_cover']
+        im = Image.new('RGB', (480, 480), '#1d1714')
+        d = ImageDraw.Draw(im)
+        d.ellipse((24, 24, 456, 456), fill=colour)
+        try: font = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 92)
+        except OSError: font = ImageFont.load_default()
+        d.text((240, 240), word, fill='#1d1714', font=font, anchor='mm')
+        im.save(f'{out_dir}/cover.webp', quality=88)
     print(key, len(out), 'cards', dict(Counter(c['rarity'] for c in out)))
     return dict(key=key, name=cfg['name'], accent=cfg['accent'], lede=cfg['lede'], made=cfg['made'], chip=cfg['chip'],
                 upgradedNote=cfg['upgraded_note'], version=cfg['version'], cover=f'data/{key}/cover.webp', count=len(out))

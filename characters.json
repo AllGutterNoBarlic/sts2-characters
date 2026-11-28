@@ -43,5 +43,20 @@
   "version": "v1.0",
   "cover": "data/wormman/cover.webp",
   "count": 97
+ },
+ {
+  "key": "dwonk",
+  "name": "Dwonk the Bonker",
+  "accent": "#7fa7d4",
+  "lede": "A tiny hermit crab who lives in a hammer far too big for him. Cards pull the hammer back (<b>Wind Up</b>, kept between turns); a <b>Dwonk</b> lets go for one enormous hit, multiplied by how far back it was. Getting hit knocks it forward again. <i>No card art yet: he is still being designed.</i>",
+  "made": [
+   "Picked up on the beach",
+   "Shells come from Beachcombing and Tide Comes In: free, single use."
+  ],
+  "chip": "Dwonks",
+  "upgradedNote": "",
+  "version": "In design, no art yet",
+  "cover": "data/dwonk/cover.webp",
+  "count": 73
  }
 ]
