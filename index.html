@@ -139,7 +139,38 @@ footer { padding-block: 36px 48px; color: var(--ash); font-size: 14px; }
 .tab:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
 .chip[hidden] { display: none; }
 header img { background: var(--panel); }
+
+/* view switch: cards, relics & potions, powers, the demo */
+.views { border-bottom: 1px solid var(--line); }
+.views .wrap { display: flex; gap: 4px; overflow-x: auto; }
+.view { flex: none; font: 700 16px var(--body); color: var(--ash); background: none; border: 0; border-bottom: 3px solid transparent;
+        padding: 12px 14px 10px; cursor: pointer; }
+.view:hover { color: var(--text); }
+.view[aria-selected="true"] { color: var(--ember); border-bottom-color: var(--ember); }
+.view:focus-visible { outline: 2px solid var(--ember); outline-offset: -2px; }
+.bar[hidden] { display: none; }
+
+/* relics, potions, powers: an icon beside the name and text */
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start; padding: 14px; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 10px; }
+.item.small { grid-template-columns: 52px 1fr; }
+.item .ic { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 3px 4px #000a); }
+.item.small .ic { width: 52px; height: 52px; }
+.item .ic.none { border-radius: 50%; background: var(--line); }
+.item h3 { margin: 0; font: 700 18px var(--body); color: var(--text); display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.item .r { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ash); border: 1px solid var(--line);
+           border-radius: 999px; padding: 1px 8px; }
+.item .r.Starter { color: var(--ember); border-color: var(--ember); }
+.item .r.Uncommon { color: var(--uncommon); border-color: var(--uncommon); }
+.item .r.Rare { color: var(--rare); border-color: var(--rare); }
+.item p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
+.item .kw { color: #efc55a; font-weight: 700; }
+.item .v { font-weight: 700; color: #fff; }
+.item .fl { color: var(--ash); font-style: italic; font-size: 14px; }
+@media (max-width: 560px) { .items { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="demo/demo.css">
 </head>
 <body>
 <nav class="tabs" aria-label="Characters"><div class="wrap" id="tabs"></div></nav>
@@ -155,7 +186,14 @@ header img { background: var(--panel); }
   </div>
 </header>
 
-<div class="bar">
+<nav class="views" aria-label="What to show"><div class="wrap" role="tablist">
+  <button class="view" role="tab" data-view="cards" aria-selected="true">Cards</button>
+  <button class="view" role="tab" data-view="extras" aria-selected="false">Relics &amp; Potions</button>
+  <button class="view" role="tab" data-view="powers" aria-selected="false">Powers</button>
+  <button class="view" role="tab" data-view="demo" aria-selected="false">Try it</button>
+</div></nav>
+
+<div class="bar" id="bar">
   <div class="wrap">
     <button class="chip" id="f-all" data-f="all" aria-pressed="true">All</button>
     <button class="chip" id="f-attack" data-f="Attack" aria-pressed="false">Attacks</button>
@@ -173,7 +211,7 @@ header img { background: var(--panel); }
 <footer class="wrap" id="foot"></footer>
 
 <script>
-let chars = [], char = null, cards = [], filter = "all", upgraded = false, query = "";
+let chars = [], char = null, cards = [], extras = null, filter = "all", upgraded = false, query = "", view = "cards";
 const plain = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
 // what a search looks through: the name and the text, both the base and the upgraded version
 const haystack = c => c._hay ??= plain(`${c.name} ${c.type} ${c.base.text} ${c.up ? c.up.text : ""}`);
@@ -209,6 +247,37 @@ function render() {
     (made ? ` · ${pool} in the card pool · ${made} made during fights` : "") + (filter !== "all" || query ? ` · showing ${shown}` : "");
 }
 
+function itemHtml(r, small) {
+  return `<article class="item${small ? " small" : ""}">${r.icon ? `<img class="ic" src="${r.icon}" alt="" loading="lazy">` : '<span class="ic none"></span>'}
+    <div><h3>${r.name}${r.rarity ? ` <span class="r ${r.rarity.split(" ")[0]}">${r.rarity}</span>` : ""}</h3>
+    <p>${r.text}</p>${r.flavor ? `<p class="fl">${r.flavor}</p>` : ""}</div></article>`;
+}
+
+function renderExtras() {
+  const main = document.getElementById("main");
+  if (!extras) { main.innerHTML = '<p class="empty">Loading…</p>'; return; }
+  const sec = (title, sub, list, small) => list.length ?
+    `<section><h2>${title}</h2><p class="sub">${sub}</p><div class="items">${list.map(r => itemHtml(r, small)).join("")}</div></section>` : "";
+  if (view === "powers") {
+    main.innerHTML = sec("Powers", "The lasting effects his cards put on him or on enemies, as they show over their heads in a fight.", extras.powers, true) +
+      sec("Words", "Keywords on his cards, explained.", extras.words.map(w => ({...w, icon: null})), true);
+    document.getElementById("count").textContent = `${extras.powers.length} powers`;
+  } else {
+    main.innerHTML = sec("Relics", "He starts with the Starter one, which an Ancient can upgrade; the rest turn up during a run.", extras.relics) +
+      sec("Potions", "Found during a run. Use one any time in a fight.", extras.potions);
+    document.getElementById("count").textContent = `${extras.relics.length} relics · ${extras.potions.length} potions`;
+  }
+}
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll(".view").forEach(x => x.setAttribute("aria-selected", String(x.dataset.view === v)));
+  document.getElementById("bar").hidden = v !== "cards";
+  if (v === "cards") render();
+  else if (v === "demo") window.startDemo ? startDemo(char) : (document.getElementById("main").innerHTML = '<p class="empty">The demo is still loading.</p>');
+  else renderExtras();
+}
+
 function setFilter(f) {
   filter = f;
   document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === f)));
@@ -229,14 +298,18 @@ async function show(key) {
   setFilter("all");
   document.getElementById("count").textContent = "Loading cards…";
   document.getElementById("main").innerHTML = "";
+  extras = null;
   try {
-    cards = await (await fetch(`data/${char.key}/cards.json`)).json();
-    render();
+    [cards, extras] = await Promise.all([fetch(`data/${char.key}/cards.json`).then(r => r.json()),
+                                         fetch(`data/${char.key}/extras.json`).then(r => r.json()).catch(() => null)]);
+    window.siteCards = cards;
+    setView(view);
   } catch {
     document.getElementById("count").textContent = "The card list didn't load. Reload the page to try again.";
   }
 }
 
+document.querySelectorAll(".view").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { setFilter(b.dataset.f); render(); }));
 document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim(); render(); });
 document.getElementById("up").addEventListener("click", e => {
@@ -253,5 +326,10 @@ fetch("characters.json").then(r => r.json()).then(d => {
   show(location.hash.slice(1));
 });
 </script>
+<script src="demo/engine.js"></script>
+<script src="demo/dwonk.js"></script>
+<script src="demo/matchmeat.js"></script>
+<script src="demo/wormman.js"></script>
+<script src="demo/gardener.js"></script>
 </body>
 </html>

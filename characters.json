@@ -12,7 +12,8 @@
   "upgradedNote": "For cooked meat, the upgraded version is the Perfect one.",
   "version": "Friends preview, v0.10.1",
   "cover": "data/matchmeat/cover.webp",
-  "count": 102
+  "count": 102,
+  "combat": "data/matchmeat/combat.webp"
  },
  {
   "key": "gardener",
@@ -27,7 +28,8 @@
   "upgradedNote": "",
   "version": "v1.0.1",
   "cover": "data/gardener/cover.webp",
-  "count": 92
+  "count": 92,
+  "combat": "data/gardener/combat.webp"
  },
  {
   "key": "wormman",
@@ -42,21 +44,23 @@
   "upgradedNote": "",
   "version": "v1.1.1",
   "cover": "data/wormman/cover.webp",
-  "count": 97
+  "count": 97,
+  "combat": "data/wormman/combat.webp"
  },
  {
   "key": "dwonk",
   "name": "Dwonk the Bonker",
   "accent": "#7fa7d4",
-  "lede": "A tiny hermit crab who lives in a hammer far too big for him. Cards pull the hammer back (<b>Wind Up</b>, kept between turns); a <b>Dwonk</b> lets go for one enormous hit, multiplied by how far back it was. Getting hit knocks it forward again. <i>No card art yet: he is still being designed.</i>",
+  "lede": "A tiny hermit crab who lives in a hammer far too big for him. Cards pull the hammer back (<b>Wind Up</b>, kept between turns); a <b>Dwonk</b> lets go for one enormous hit, multiplied by how far back it was. Getting hit knocks it forward again.",
   "made": [
    "Picked up on the beach",
    "Shells come from Beachcombing and Tide Comes In: free, single use."
   ],
   "chip": "Dwonks",
   "upgradedNote": "",
-  "version": "Friends preview, v0.1.0",
+  "version": "Friends preview, v0.1.1",
   "cover": "data/dwonk/cover.webp",
-  "count": 73
+  "count": 73,
+  "combat": "data/dwonk/combat.webp"
  }
 ]

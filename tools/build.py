@@ -63,10 +63,10 @@ CHARACTERS = {
                          "Fore", "WhackAMole", "EvictionNotice"],
         lede='A tiny hermit crab who lives in a hammer far too big for him. Cards pull the hammer back (<b>Wind Up</b>, '
              'kept between turns); a <b>Dwonk</b> lets go for one enormous hit, multiplied by how far back it was. '
-             'Getting hit knocks it forward again. <i>No card art yet: he is still being designed.</i>',
+             'Getting hit knocks it forward again.',
         made=["Picked up on the beach", "Shells come from Beachcombing and Tide Comes In: free, single use."],
         chip="Dwonks", upgraded_note="",
-        version="Friends preview, v0.1.0", cover="C:/_dev/Dwonk/art_src/site_cover.png",
+        version="Friends preview, v0.1.1", cover="C:/_dev/Dwonk/art_src/site_cover.png",
         placeholder_cover=("#7fa7d4", "DWONK"),
     ),
 }
@@ -184,13 +184,18 @@ def build(key):
             Image.open(art).convert('RGB').resize((500, 380), Image.LANCZOS).save(f"{out_dir}/art/{c['art']}.webp", quality=82)
         else:
             print('  no art for', c['cls'])
-        out.append(dict(name=c['title'], type=c['type'], rarity=c['rarity'], raw=c['raw'], made=c['made'],
+        out.append(dict(id=c['art'], vars=c['vars'], upVars=c['up']['vars'], kws=c['kws'], x=c.get('x', False),
+                        name=c['title'], type=c['type'], rarity=c['rarity'], raw=c['raw'], made=c['made'],
                         special=c['special'], art=f"data/{key}/art/{c['art']}.webp" if has_art else None,
                         base=resolve(cfg, c, False, unresolved),
                         up=resolve(cfg, c, True, unresolved) if upgradable else None, costUp=c['up']['cost'] != 0))
     unresolved = {u for u in unresolved if u[1] not in ('Perfect', 'Ripe')}
     if unresolved: print('  numbers not found:', sorted(unresolved))
     json.dump(out, open(f'{out_dir}/cards.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    from extras import build_extras
+    ex = build_extras(cfg, key, out_dir)
+    json.dump(ex, open(f'{out_dir}/extras.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    print('  extras:', {k: len(v) for k, v in ex.items()})
     if os.path.exists(cfg['cover']):
         Image.open(cfg['cover']).convert('RGB').resize((480, 480), Image.LANCZOS).save(f'{out_dir}/cover.webp', quality=82)
     else:      # (no art yet: a plain disc with the name on it)
@@ -203,9 +208,13 @@ def build(key):
         except OSError: font = ImageFont.load_default()
         d.text((240, 240), word, fill='#1d1714', font=font, anchor='mm')
         im.save(f'{out_dir}/cover.webp', quality=88)
+    combat = sorted(glob.glob(f"{cfg['root']}/{cfg['mod']}/images/char/*combat*.png"))
+    if combat:      # (his picture in fights, for the demo)
+        im = Image.open(combat[0]).convert('RGBA'); im.thumbnail((360, 360), Image.LANCZOS); im.save(f'{out_dir}/combat.webp', quality=88)
     print(key, len(out), 'cards', dict(Counter(c['rarity'] for c in out)))
     return dict(key=key, name=cfg['name'], accent=cfg['accent'], lede=cfg['lede'], made=cfg['made'], chip=cfg['chip'],
-                upgradedNote=cfg['upgraded_note'], version=cfg['version'], cover=f'data/{key}/cover.webp', count=len(out))
+                upgradedNote=cfg['upgraded_note'], version=cfg['version'], cover=f'data/{key}/cover.webp', count=len(out),
+                combat=f'data/{key}/combat.webp' if combat else None)
 
 
 def build_site(keys):
