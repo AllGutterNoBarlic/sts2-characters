@@ -52,7 +52,7 @@ CHARACTERS = {
         lede="A worm who broke out of the Spire's prison with a homemade <b>shiv</b>. He stretches, snaps back and digs.",
         made=["Made during fights", ""],
         chip="", upgraded_note="",
-        version="v1.1", cover="C:/_dev/SlayTheWorm/workshop/image.png",
+        version="v1.1.1", cover="C:/_dev/SlayTheWorm/workshop/image.png",
     ),
     "dwonk": dict(
         name="Dwonk the Bonker", accent="#7fa7d4",
