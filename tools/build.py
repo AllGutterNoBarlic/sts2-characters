@@ -21,13 +21,13 @@ CHARACTERS = {
         bases={"MatchmeatCard": "card", "RawMeat": "card",
                "CookedMeat": "cooked",                    # (cost, type, target): made on the grill
                "FirePowerCard": "power"},                 # (cost, rarity, amount=1)
-        exhaust_bases=["RawMeat"], special_bases=["RawMeat", "CookedMeat"], special_classes=["Charcoal"],
+        exhaust_bases=["RawMeat"], special_bases=["RawMeat", "CookedMeat"], special_classes=[],
         raw_bases=["RawMeat"],
         perfect_when_upgraded=True,                       # cooked meat's + version is its Perfect version
-        lede='A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b>, put meat on the <b>Grill</b>, '
-             'and pick your moment to <b>Light It Up</b>: every enemy burns, and the meat comes off cooked. '
-             "Time it right and it's <b>Perfect</b>.",
-        made=["Off the grill", "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."],
+        lede='A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b> and <b>Light It Up</b> to set them '
+             'burning. Raw meat goes on the <b>Grill</b>, cooks for a set number of turns and comes to your hand by '
+             "itself. While you have <b>Chef's Kiss</b>, it comes off <b>Perfect</b>.",
+        made=["Off the grill", "Raw meat cooks on the Grill and comes to your hand when it's done. Light It Up and Flambé speed it up."],
         chip="Meat", upgraded_note="For cooked meat, the upgraded version is the Perfect one.",
         version="Friends preview, v0.10.1", cover="C:/_dev/Matchmeat/workshop/image.png",
     ),

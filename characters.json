@@ -3,10 +3,10 @@
   "key": "matchmeat",
   "name": "Matchmeat",
   "accent": "#ffb347",
-  "lede": "A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b>, put meat on the <b>Grill</b>, and pick your moment to <b>Light It Up</b>: every enemy burns, and the meat comes off cooked. Time it right and it's <b>Perfect</b>.",
+  "lede": "A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b> and <b>Light It Up</b> to set them burning. Raw meat goes on the <b>Grill</b>, cooks for a set number of turns and comes to your hand by itself. While you have <b>Chef's Kiss</b>, it comes off <b>Perfect</b>.",
   "made": [
    "Off the grill",
-   "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."
+   "Raw meat cooks on the Grill and comes to your hand when it's done. Light It Up and Flambé speed it up."
   ],
   "chip": "Meat",
   "upgradedNote": "For cooked meat, the upgraded version is the Perfect one.",
