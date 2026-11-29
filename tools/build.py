@@ -29,7 +29,7 @@ CHARACTERS = {
              "Time it right and it's <b>Perfect</b>.",
         made=["Off the grill", "Cooked meat comes to your hand after Light It Up. Meat left too long turns into Charcoal."],
         chip="Meat", upgraded_note="For cooked meat, the upgraded version is the Perfect one.",
-        version="Friends preview, v0.9", cover="C:/_dev/Matchmeat/workshop/image.png",
+        version="Friends preview, v0.10", cover="C:/_dev/Matchmeat/workshop/image.png",
     ),
     "gardener": dict(
         name="The Gardener", accent="#a7d46f",

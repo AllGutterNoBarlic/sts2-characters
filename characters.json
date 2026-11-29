@@ -10,9 +10,9 @@
   ],
   "chip": "Meat",
   "upgradedNote": "For cooked meat, the upgraded version is the Perfect one.",
-  "version": "Friends preview, v0.9",
+  "version": "Friends preview, v0.10",
   "cover": "data/matchmeat/cover.webp",
-  "count": 103
+  "count": 102
  },
  {
   "key": "gardener",
