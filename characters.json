@@ -10,7 +10,7 @@
   ],
   "chip": "Meat",
   "upgradedNote": "For cooked meat, the upgraded version is the Perfect one.",
-  "version": "Friends preview, v0.10.1",
+  "version": "Friends preview, v0.10.2",
   "cover": "data/matchmeat/cover.webp",
   "count": 102,
   "combat": "data/matchmeat/combat.webp"
@@ -42,7 +42,7 @@
   ],
   "chip": "",
   "upgradedNote": "",
-  "version": "v1.1.1",
+  "version": "v1.1.2",
   "cover": "data/wormman/cover.webp",
   "count": 97,
   "combat": "data/wormman/combat.webp"

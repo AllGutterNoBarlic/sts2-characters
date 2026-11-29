@@ -29,7 +29,7 @@ CHARACTERS = {
              "itself. While you have <b>Chef's Kiss</b>, it comes off <b>Perfect</b>.",
         made=["Off the grill", "Raw meat cooks on the Grill and comes to your hand when it's done. Light It Up and Flambé speed it up."],
         chip="Meat", upgraded_note="For cooked meat, the upgraded version is the Perfect one.",
-        version="Friends preview, v0.10.1", cover="C:/_dev/Matchmeat/workshop/image.png",
+        version="Friends preview, v0.10.2", cover="C:/_dev/Matchmeat/workshop/image.png",
     ),
     "gardener": dict(
         name="The Gardener", accent="#a7d46f",
@@ -52,7 +52,7 @@ CHARACTERS = {
         lede="A worm who broke out of the Spire's prison with a homemade <b>shiv</b>. He stretches, snaps back and digs.",
         made=["Made during fights", ""],
         chip="", upgraded_note="",
-        version="v1.1.1", cover="C:/_dev/SlayTheWorm/workshop/image.png",
+        version="v1.1.2", cover="C:/_dev/SlayTheWorm/workshop/image.png",
     ),
     "dwonk": dict(
         name="Dwonk the Bonker", accent="#7fa7d4",
