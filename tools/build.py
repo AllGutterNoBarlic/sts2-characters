@@ -66,7 +66,7 @@ CHARACTERS = {
              'Getting hit knocks it forward again. <i>No card art yet: he is still being designed.</i>',
         made=["Picked up on the beach", "Shells come from Beachcombing and Tide Comes In: free, single use."],
         chip="Dwonks", upgraded_note="",
-        version="In design, not on the Workshop yet", cover="C:/_dev/Dwonk/art_src/site_cover.png",
+        version="v0.1.0 (friends preview)", cover="C:/_dev/Dwonk/art_src/site_cover.png",
         placeholder_cover=("#7fa7d4", "DWONK"),
     ),
 }
