@@ -1,10 +1,10 @@
 /* Matchmeat in the demo: Fuel on enemies does nothing until it's lit. Light It Up: each enemy takes its Fuel as damage
    and the Fuel becomes Burn; the grill cooks 1 more. Fuel added to a Burning enemy flares up instead (its Burn hits
    right away, then the Burn grows). Burn hits at the start of the enemy's turn, ignoring Block, then goes down by 1.
-   Raw meat goes on the grill (a small effect, then it's exhausted); it cooks 1 at the end of each of his turns (more
-   with Light It Up, Flambe, Turn Up the Heat) and comes to his hand when it has cooked its time. While he has Chef's
-   Kiss it comes off Perfect (the cooked card's upgraded numbers plus its Perfect bonus); Chef's Kiss goes down by 1 at
-   the end of his turn, after the grill. His starter relic, Chef's Hat, gives 2 at the start of the fight, and every
+   Raw meat goes on the grill (a small effect, then it's exhausted); it cooks only when a card cooks it (Light It Up,
+   Flambe, Turn Up the Heat: 1 each; v0.10.3, it used to cook every turn too) and comes to his hand when it has cooked
+   enough. While he has Chef's Kiss it comes off Perfect (the cooked card's upgraded numbers plus its Perfect bonus);
+   Chef's Kiss goes down by 1 at the end of his turn. A card makes each enemy flare up at most once. His starter relic, Chef's Hat, gives 2 at the start of the fight, and every
    Burning enemy that dies gives 1 more. (Rules: the mod's Fire/Fire.cs, Fire/Meat.cs, Cards/*.cs, Relics/FireRelics.cs.)
    Simplified: no allies, so the cooked meats that can feed "you or an ally" just feed him; Burn ticks on each enemy
    just before it acts (the game ticks every enemy at the start of their side's turn: same result here); the relic's
@@ -17,8 +17,8 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fuel = (g, e) => g.has(e, "Fuel");
   const burn = (g, e) => g.has(e, "Burn");
-  // the cook time and the cooked name, read from the raw card's text ("Cooks into Sausage. Done after 1 turn.")
-  const doneAfter = c => Number((/Done after (\d+) turn/.exec(c.def.base.text) || [])[1]) || 1;
+  // the cook time and the cooked name, read from the raw card's text ("Cooks into Sausage. Done after 1 cook.")
+  const doneAfter = c => Number((/Done after (\d+) (?:cook|turn)/.exec(c.def.base.text) || [])[1]) || 1;
   const cookedName = c => (/Cooks into<\/b> <b class="kw">([^<]+)</.exec(c.def.base.text) || [])[1] || COOKS[c.id];
 
   function gainKiss(g, n) {
@@ -109,8 +109,8 @@
     howTo: `<b>How he plays:</b> soak enemies in <b>Fuel</b> (it does nothing on its own), then <b>Light It Up</b>: each
             enemy takes its Fuel as damage and starts to <b>Burn</b> for that much, 1 less each turn, and Fuel added to a
             Burning enemy <b>flares up</b> (its Burn hits now and grows).
-            Raw meat goes on the <b>Grill</b>, cooks 1 a turn (1 more when you Light It Up) and comes to your hand cooked
-            when it's done.
+            Raw meat goes on the <b>Grill</b> and cooks only when a card cooks it (<b>Light It Up</b>, <b>Turn Up the
+            Heat</b>: 1 each), then comes to your hand when it's done.
             While he has <b>Chef's Kiss</b> (2 to start, 1 more for every Burning enemy that dies, 1 less each turn) it
             comes off <b>Perfect</b>: upgraded, with a bonus.
             <span class="dim">Starter deck plus Raw Kebab, Kindling, Grease Fire and Flambé.</span>`,
@@ -120,7 +120,6 @@
       if (g.turn === 1) { gainKiss(g, START_KISS); g.log(`Chef's Hat: ${START_KISS} Chef's Kiss.`); }
     },
     endTurn(g) {
-      if (g.s.grill.length) cookMore(g, 1, true);          // (the grill cooks first, then the Kiss goes down)
       if (g.s.kiss > 0) { g.s.kiss--; g.log(`Chef's Kiss goes down to ${g.s.kiss}.`); }
     },
     enemyTurnStart(g, e) {
@@ -135,8 +134,8 @@
     status(g) {
       const k = g.s.kiss;
       const meats = g.s.grill.map(m => {
-        const left = Math.max(1, m.need - m.turns), perfect = k >= left;
-        return `<span class="d-pip${perfect ? " on" : ""}" title="${esc(m.name)}: done in ${left} ${left === 1 ? "turn" : "turns"}${perfect ? ", Perfect if nothing changes" : ""}">${esc(m.name)} · ${left}</span>`;
+        const left = Math.max(1, m.need - m.turns), perfect = k > 0;
+        return `<span class="d-pip${perfect ? " on" : ""}" title="${esc(m.name)}: done after ${left} more ${left === 1 ? "cook" : "cooks"}${perfect ? ", Perfect while you have Chef's Kiss" : ""}">${esc(m.name)} · ${left}</span>`;
       }).join("") || '<span class="d-pip">Grill empty</span>';
       return `<div class="d-meter"><span class="d-lbl">Chef's Kiss <b>${k}</b> · meat comes off <b>${k > 0 ? "Perfect" : "plain"}</b></span><div class="d-pips">${meats}</div></div>`;
     },

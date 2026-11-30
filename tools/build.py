@@ -1,4 +1,4 @@
-"""Builds the card lists for the site from the mods themselves: card classes (cost, type, rarity, numbers,
+﻿"""Builds the card lists for the site from the mods themselves: card classes (cost, type, rarity, numbers,
 upgrades), the English card text, and the card art.
 
     python tools/build.py                  # every character
@@ -27,9 +27,9 @@ CHARACTERS = {
         lede='A walking matchstick who runs a grill. Soak enemies in <b>Fuel</b> and <b>Light It Up</b> to set them '
              'burning. Raw meat goes on the <b>Grill</b>, cooks for a set number of turns and comes to your hand by '
              "itself. While you have <b>Chef's Kiss</b>, it comes off <b>Perfect</b>.",
-        made=["Off the grill", "Raw meat cooks on the Grill and comes to your hand when it's done. Light It Up and Flambé speed it up."],
+        made=["Off the grill", "Raw meat cooks on the Grill and comes to your hand when it's done. Light It Up and FlambÃ© speed it up."],
         chip="Meat", upgraded_note="For cooked meat, the upgraded version is the Perfect one.",
-        version="Friends preview, v0.10.2", cover="C:/_dev/Matchmeat/workshop/image.png",
+        version="Friends preview, v0.10.3", cover="C:/_dev/Matchmeat/workshop/image.png",
     ),
     "gardener": dict(
         name="The Gardener", accent="#a7d46f",
