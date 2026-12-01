@@ -1,1 +1,4 @@
 __pycache__/
+_renders/
+promo/*/preview.html
+promo/*/description.txt

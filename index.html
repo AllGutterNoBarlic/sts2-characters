@@ -64,7 +64,8 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0 0
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px 18px; }
 
 /* ---------------------------------------------------------------- the card
-   Laid out like a Slay the Spire 2 card, drawn in CSS (none of the game's own frame art): a tall card in the
+   Each card is shown as the game itself draws it (.shot: rendered in the game by a debug command, frame and all).
+   The CSS card below is only the fallback for a card that hasn't been rendered yet: a tall card in the
    character's colour, a ribbon banner for the name (its colour says the rarity), a portrait whose shape says the type
    (Attack: pointed bottom, Skill: square, Power: rounded), a small type plaque, a dark text box, the cost orb. */
 .card { --body-c: color-mix(in srgb, var(--ember) 42%, #1c1512); --edge: color-mix(in srgb, var(--ember) 65%, #000);
@@ -76,6 +77,9 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0 0
 .card.Uncommon { --ribbon: #4f86b4; --ribbon-dk: #2c5375; }
 .card.Rare, .card.Ancient { --ribbon: #d8a83a; --ribbon-dk: #8a6618; }
 .card[hidden] { display: none; }
+.shot { position: relative; min-width: 0; margin: 0; }
+.shot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 12px #000b); }
+.shot .tag { top: 46%; right: 0; }
 .cost { position: absolute; top: -10px; left: -10px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
         font: 24px var(--display); color: #fff; -webkit-text-stroke: 1px #000; text-shadow: 0 2px 0 #000, 0 0 6px #000;
         background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ember) 40%, #fff), var(--ember) 50%, color-mix(in srgb, var(--ember) 55%, #000));
@@ -169,6 +173,15 @@ header img { background: var(--panel); }
 .item .v { font-weight: 700; color: #fff; }
 .item .fl { color: var(--ash); font-style: italic; font-size: 14px; }
 @media (max-width: 560px) { .items { grid-template-columns: 1fr; } }
+
+/* how he plays: the Workshop's explainer pictures, one under another */
+.how { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 1000px; margin: 0 auto; padding-block: 28px 8px; }
+.how figure { margin: 0; min-width: 0; }
+.how img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 10px 28px #000a; }
+.how .more { justify-self: center; font: 700 17px var(--body); color: var(--ember); background: var(--panel); border: 1px solid var(--line);
+             border-radius: 999px; padding: 10px 22px; cursor: pointer; }
+.how .more:hover { border-color: var(--ember); }
+@media (max-width: 560px) { .how { gap: 14px; padding-block: 18px 4px; } .how img { border-radius: 6px; } }
 </style>
 <link rel="stylesheet" href="demo/demo.css">
 </head>
@@ -187,7 +200,8 @@ header img { background: var(--panel); }
 </header>
 
 <nav class="views" aria-label="What to show"><div class="wrap" role="tablist">
-  <button class="view" role="tab" data-view="cards" aria-selected="true">Cards</button>
+  <button class="view" role="tab" data-view="how" aria-selected="true">How he plays</button>
+  <button class="view" role="tab" data-view="cards" aria-selected="false">Cards</button>
   <button class="view" role="tab" data-view="extras" aria-selected="false">Relics &amp; Potions</button>
   <button class="view" role="tab" data-view="powers" aria-selected="false">Powers</button>
   <button class="view" role="tab" data-view="demo" aria-selected="false">Try it</button>
@@ -211,7 +225,8 @@ header img { background: var(--panel); }
 <footer class="wrap" id="foot"></footer>
 
 <script>
-let chars = [], char = null, cards = [], extras = null, filter = "all", upgraded = false, query = "", view = "cards";
+let chars = [], char = null, cards = [], extras = null, promo = null, filter = "all", upgraded = false, query = "", view = "how";
+const VIEWS = ["how", "cards", "extras", "powers", "demo"];
 const plain = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
 // what a search looks through: the name and the text, both the base and the upgraded version
 const haystack = c => c._hay ??= plain(`${c.name} ${c.type} ${c.base.text} ${c.up ? c.up.text : ""}`);
@@ -220,6 +235,12 @@ const RARITIES = [["Basic", "Starter deck", "What every run begins with."], ["Co
 
 function cardHtml(c) {
   const v = upgraded && c.up ? c.up : c.base;
+  const img = upgraded && c.up ? c.imgUp : c.img;
+  if (img) {
+    const alt = `${c.name}${upgraded && c.up ? "+" : ""} (${v.cost} energy ${c.type}): ${v.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}`.replace(/"/g, "&quot;");
+    return `<figure class="shot ${c.type} ${c.rarity}" title="${c.rarity === "Basic" ? "Starter" : c.rarity}">
+    <img src="${img}" alt="${alt}" loading="lazy">${c.raw ? '<span class="tag raw">Raw</span>' : ""}</figure>`;
+  }
   return `<article class="card ${c.type} ${c.rarity}" title="${c.rarity === "Basic" ? "Starter" : c.rarity}">
     <div class="cost${upgraded && c.up && c.costUp ? " down" : ""}">${v.cost}</div>
     <div class="name${upgraded && c.up ? " up" : ""}">${c.name}${upgraded && c.up ? '<span class="plus">+</span>' : ""}</div>
@@ -269,11 +290,23 @@ function renderExtras() {
   }
 }
 
+function renderHow() {
+  const main = document.getElementById("main");
+  if (!promo) { main.innerHTML = '<p class="empty">Loading…</p>'; return; }
+  main.innerHTML = `<div class="how">${promo.map(p => `<figure><img src="${p.img}" width="1200" height="630" loading="lazy"
+    alt="${`${p.title}: ${p.text}`.replace(/"/g, "&quot;")}"></figure>`).join("")}
+    <button class="more" type="button">See all ${cards.length} cards ▸</button></div>`;
+  main.querySelector(".more").addEventListener("click", () => { setView("cards"); scrollTo({ top: 0 }); });
+  document.getElementById("count").textContent = `${cards.length} cards`;
+}
+
 function setView(v) {
   view = v;
+  if (char && location.hash.slice(1) !== `${char.key}/${v}`) history.replaceState(null, "", `#${char.key}/${v}`);
   document.querySelectorAll(".view").forEach(x => x.setAttribute("aria-selected", String(x.dataset.view === v)));
   document.getElementById("bar").hidden = v !== "cards";
   if (v === "cards") render();
+  else if (v === "how") promo ? renderHow() : setView("cards");
   else if (v === "demo") window.startDemo ? startDemo(char) : (document.getElementById("main").innerHTML = '<p class="empty">The demo is still loading.</p>');
   else renderExtras();
 }
@@ -283,7 +316,10 @@ function setFilter(f) {
   document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === f)));
 }
 
-async function show(key) {
+async function show(hash) {
+  const [key, v] = hash.split("/");
+  if (VIEWS.includes(v)) view = v;
+  if (char && char.key === key && cards.length) { setView(view); return; }      // (only the view changed)
   char = chars.find(c => c.key === key) || chars[0];
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", String(t.dataset.key === char.key)));
   document.documentElement.style.setProperty("--ember", char.accent);
@@ -291,17 +327,18 @@ async function show(key) {
   document.getElementById("cover").src = char.cover;
   document.getElementById("name").textContent = char.name;
   document.getElementById("lede").innerHTML = char.lede;
-  document.getElementById("foot").innerHTML = `${char.version}. Card text and numbers are taken straight from the mod. ` +
+  document.getElementById("foot").innerHTML = `${char.version}. Every card is drawn by the game itself, with the mod loaded. ` +
     `Turn on <b>Upgraded</b> to see each card's + version. ${char.upgradedNote}`;
   const sp = document.getElementById("f-special");
   sp.hidden = !char.chip; sp.textContent = char.chip;
   setFilter("all");
   document.getElementById("count").textContent = "Loading cards…";
   document.getElementById("main").innerHTML = "";
-  extras = null;
+  extras = null; promo = null;
   try {
-    [cards, extras] = await Promise.all([fetch(`data/${char.key}/cards.json`).then(r => r.json()),
-                                         fetch(`data/${char.key}/extras.json`).then(r => r.json()).catch(() => null)]);
+    [cards, extras, promo] = await Promise.all([fetch(`data/${char.key}/cards.json`).then(r => r.json()),
+                                         fetch(`data/${char.key}/extras.json`).then(r => r.json()).catch(() => null),
+                                         fetch(`promo/${char.key}/promo.json`).then(r => r.json()).catch(() => null)]);
     window.siteCards = cards;
     setView(view);
   } catch {
@@ -322,7 +359,7 @@ window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 fetch("characters.json").then(r => r.json()).then(d => {
   chars = d;
   document.getElementById("tabs").innerHTML = chars.map(c =>
-    `<a class="tab" href="#${c.key}" data-key="${c.key}" style="--tab:${c.accent}"><img src="${c.cover}" alt="">${c.name}</a>`).join("");
+    `<a class="tab" href="#${c.key}/how" data-key="${c.key}" style="--tab:${c.accent}"><img src="${c.cover}" alt="">${c.name}</a>`).join("");
   show(location.hash.slice(1));
 });
 </script>

@@ -1,4 +1,4 @@
-﻿"""Builds the card lists for the site from the mods themselves: card classes (cost, type, rarity, numbers,
+"""Builds the card lists for the site from the mods themselves: card classes (cost, type, rarity, numbers,
 upgrades), the English card text, and the card art.
 
     python tools/build.py                  # every character
@@ -170,11 +170,45 @@ def resolve(cfg, c, up, unresolved):
     return dict(text='<br>'.join(lines), cost='X' if c.get('x') else max(c['cost'] + (c['up']['cost'] if up else 0), 0))
 
 
+RENDERS = os.path.join(SITE, '_renders')     # the game's own drawings of each card (not committed: see below)
+
+
+def render_box(key):
+    """One crop for all of a character's renders: everything any card draws (the cost orb and the banner's ends stick
+    out past the frame), plus a few pixels."""
+    box = None
+    for f in glob.glob(os.path.join(RENDERS, key, '*.png')):
+        b = Image.open(f).getchannel('A').getbbox()
+        if b: box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    return None if box is None else (box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4)
+
+
+def card_images(cfg, key, c, out_dir, box):
+    """The card as the game draws it (frame, banner, cost, fonts), base and upgraded, from _renders/<key>/: PNGs saved
+    by Wormman's debug "rendercards" command (tools/bridge.py rendercards <PREFIX> <folder> 2). None if not rendered."""
+    if box is None: return None, None
+    found = []
+    for suffix in ('', '_plus'):
+        src = os.path.join(RENDERS, key, f"{cfg['prefix']}{snake(c['cls']).upper()}{suffix}.png")
+        if not os.path.exists(src): found.append(None); continue
+        im = Image.open(src).crop(box)
+        im = im.resize((CARD_W, round(im.height * CARD_W / im.width)), Image.LANCZOS)
+        name = f"{c['art']}{suffix}.webp"
+        im.save(os.path.join(out_dir, 'cards', name), quality=86, method=4)
+        found.append(f"data/{key}/cards/{name}")
+    return found[0], found[1]
+
+
+CARD_W = 420
+
+
 def build(key):
     cfg = CHARACTERS[key]
     out_dir = os.path.join(SITE, 'data', key)
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(os.path.join(out_dir, 'art'))
+    os.makedirs(os.path.join(out_dir, 'cards'))
+    box = render_box(key)
     cards, unresolved, out = read_cards(cfg), set(), []
     for c in cards:
         upgradable = any(c['up'][k] for k in ('vars', 'cost', 'add', 'rem'))
@@ -184,7 +218,9 @@ def build(key):
             Image.open(art).convert('RGB').resize((500, 380), Image.LANCZOS).save(f"{out_dir}/art/{c['art']}.webp", quality=82)
         else:
             print('  no art for', c['cls'])
-        out.append(dict(id=c['art'], vars=c['vars'], upVars=c['up']['vars'], kws=c['kws'], x=c.get('x', False),
+        img, img_up = card_images(cfg, key, c, out_dir, box)
+        if box is not None and img is None: print('  no render for', c['cls'])
+        out.append(dict(img=img, imgUp=img_up, id=c['art'], vars=c['vars'], upVars=c['up']['vars'], kws=c['kws'], x=c.get('x', False),
                         name=c['title'], type=c['type'], rarity=c['rarity'], raw=c['raw'], made=c['made'],
                         special=c['special'], art=f"data/{key}/art/{c['art']}.webp" if has_art else None,
                         base=resolve(cfg, c, False, unresolved),
